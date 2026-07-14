@@ -1,0 +1,549 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id          String    @id @default(uuid())
+  name        String    @unique
+  imageUrl    String?
+  order       Int       @default(0)
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  Product     Product[]
+  coupons     Coupon[]
+  bulkDiscounts BulkDiscount[]
+}
+
+model Brand {
+  id        String    @id @default(uuid())
+  name      String    @unique
+  logoUrl   String
+  order     Int       @default(0)
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  products  Product[]
+  coupons   Coupon[]
+  bulkDiscounts BulkDiscount[]
+}
+
+model Product {
+  id           String         @id @default(uuid())
+  title        String
+  description  String
+  inStock      Int
+  price        Float          @default(0)
+  costPrice    Float          @default(0)
+  attributes   Json           @default("{}") // e.g. { "Color": ["Rojo", "Verde"], "Memoria": ["256GB"] }
+  slug         String         @unique
+  tags         String[]       @default([])
+  categoryId   String?
+  brandId      String?
+  isActive       Boolean        @default(true)
+  createdAt      DateTime       @default(now())
+  discount       Int            @default(0)
+  discountEndsAt DateTime?
+  
+  OrderItem    OrderItem[]
+  WishlistItem WishlistItem[]
+  coupons      Coupon[]
+  category     Category?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  brand        Brand?         @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  ProductImage ProductImage[]
+}
+
+model ProductImage {
+  id        Int     @id @default(autoincrement())
+  url       String
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+}
+
+model User {
+  id            String         @id @default(uuid())
+  name          String
+  email         String         @unique
+  emailVerified DateTime?
+  password      String
+  role          Role           @default(user)
+  image         String?
+  Order         Order[]
+  address       UserAddress?
+  WishlistItem  WishlistItem[]
+  couponUsages  CouponUsage[]
+  Notification  Notification[]
+  PaymentIntent PaymentIntent[]
+}
+
+model PendingRegistration {
+  id                String   @id @default(uuid())
+  name              String
+  email             String   @unique
+  passwordHash      String
+  otpHash           String
+  attempts          Int      @default(0)
+  expiresAt         DateTime
+  resendAvailableAt DateTime
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([expiresAt])
+}
+
+model WishlistItem {
+  id              String   @id @default(uuid())
+  createdAt       DateTime @default(now())
+  lastKnownStock  Int?     // Snapshot del stock en el último poll — usado para detectar BACK_IN_STOCK
+
+  userId    String
+  productId String
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([userId])
+  @@index([productId])
+}
+
+model Country {
+  id           String         @id
+  name         String
+  OrderAddress OrderAddress[]
+  UserAddress  UserAddress[]
+}
+
+model UserAddress {
+  id         String  @id @default(uuid())
+  firstName  String
+  lastName   String
+  address    String
+  address2   String?
+  postalCode String
+  phone      String
+  mrwOffice  Int?
+  cedula     String?
+  countryId  String
+  userId     String  @unique
+  city       String
+  country    Country @relation(fields: [countryId], references: [id])
+  user       User    @relation(fields: [userId], references: [id])
+  shippingMethod ShippingMethod @default(DELIVERY)
+  lat        Float?
+  lng        Float?
+}
+
+model Order {
+  id            String        @id @default(uuid())
+  subTotal      Float
+  tax           Float
+  total         Float
+  exchangeRateSource String?
+  exchangeRateCurrency String?
+  exchangeRateValue Float?
+  exchangeRateFetchedAt DateTime?
+  subTotalBs Float?
+  taxBs Float?
+  totalBs Float?
+  couponDiscountAmountBs Float @default(0)
+  couponCode    String?
+  couponId      String?
+  couponDiscountPercentage Int @default(0)
+  couponDiscountAmount Float @default(0)
+  itemsInOrder  Int
+  isPaid        Boolean       @default(false)
+  paidAt        DateTime?
+  paymentMethod PaymentMethod @default(WHATSAPP)
+  paymentProvider PaymentProvider @default(MANUAL)
+  paymentStatus PaymentStatus @default(PENDING)
+  providerOrderId String?
+  providerCaptureId String?
+  paymentError String?
+  PaymentIntent PaymentIntent[]
+  status        OrderStatus   @default(RECEIVED)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  userId        String
+  transactionId String?
+  user          User          @relation(fields: [userId], references: [id])
+  coupon        Coupon?       @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  OrderAddress  OrderAddress?
+  OrderItem     OrderItem[]
+  couponUsage   CouponUsage?
+}
+
+model Coupon {
+  id                  String           @id @default(uuid())
+  code                String           @unique
+  discountPercentage  Int
+  targetType          CouponTargetType
+  expiresAt           DateTime
+  maxUsesPerUser      Int
+  isActive            Boolean          @default(true)
+  isWelcome           Boolean          @default(false)
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+  categoryId          String?
+  brandId             String?
+  productId           String?
+
+  category            Category?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  brand               Brand?           @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  product             Product?         @relation(fields: [productId], references: [id], onDelete: SetNull)
+  orders              Order[]
+  usages              CouponUsage[]
+
+  @@index([isActive, expiresAt])
+  @@index([targetType])
+  @@index([categoryId])
+  @@index([brandId])
+  @@index([productId])
+}
+
+model CouponUsage {
+  id        String   @id @default(uuid())
+  couponId  String
+  userId    String
+  orderId   String   @unique
+  usedAt    DateTime @default(now())
+
+  coupon    Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([couponId, userId])
+}
+
+model OrderItem {
+  id             String  @id @default(uuid())
+  quantity       Int
+  price          Float
+  costPriceSnapshot Float @default(0)
+  variantOptions Json?   // ej: { "Color": "Rojo", "Memoria": "256GB" }
+  orderId        String
+  productId      String
+  order          Order   @relation(fields: [orderId], references: [id])
+  product        Product @relation(fields: [productId], references: [id])
+}
+
+model OrderAddress {
+  id         String  @id @default(uuid())
+  firstName  String
+  lastName   String
+  address    String
+  address2   String?
+  postalCode String
+  city       String
+  phone      String
+  mrwOffice  Int?
+  cedula     String?
+  countryId  String
+  orderId    String  @unique
+  country    Country @relation(fields: [countryId], references: [id])
+  Order      Order   @relation(fields: [orderId], references: [id])
+  shippingMethod ShippingMethod @default(DELIVERY)
+  lat        Float?
+  lng        Float?
+}
+
+// Los Enums Size y Gender fueron removidos para abstracción de e-commerce genérico
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  type      NotificationType
+  title     String
+  message   String
+  link      String?          // URL navegable (ej: /product/slug)
+  imageUrl  String?          // Imagen del producto (para mostrar en el item)
+  isRead    Boolean          @default(false)
+  isDeleted Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@index([userId, isDeleted])
+  @@index([userId, createdAt])
+}
+
+model BulkDiscount {
+  id                 String           @id @default(uuid())
+  discountPercentage Int
+  targetType         BulkDiscountTargetType
+  expiresAt          DateTime
+  isActive           Boolean          @default(true)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  categoryId         String?
+  brandId            String?
+
+  category           Category?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  brand              Brand?           @relation(fields: [brandId], references: [id], onDelete: SetNull)
+
+  @@index([isActive, expiresAt])
+}
+
+model LegalPage {
+  id              String   @id @default(uuid())
+  slug            String   @unique
+  title           String
+  content         String   @default("")
+  metaTitle       String?
+  metaDescription String?
+  isPublished     Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([slug])
+  @@index([isPublished])
+}
+
+model FaqCategory {
+  id          String    @id @default(uuid())
+  title       String
+  order       Int       @default(0)
+  isPublished Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  items       FaqItem[]
+
+  @@index([order])
+  @@index([isPublished])
+}
+
+model FaqItem {
+  id          String      @id @default(uuid())
+  categoryId  String
+  question    String
+  answer      String
+  order       Int         @default(0)
+  isPublished Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  category    FaqCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@index([categoryId, order])
+  @@index([isPublished])
+}
+
+model SystemSetting {
+  key       String   @id
+  value     String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model HomeBanner {
+  id                 String   @id @default(uuid())
+  imageUrl           String
+  cloudinaryPublicId String?
+  mobileImageUrl     String?
+  mobileCloudinaryPublicId String?
+  linkUrl            String
+  altText            String
+  order              Int      @default(0)
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([isActive, order])
+  @@index([order])
+}
+
+model FooterSetting {
+  key       String   @id
+  value     String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model FooterSection {
+  id        String           @id @default(uuid())
+  key       FooterSectionKey @unique
+  title     String
+  order     Int              @default(0)
+  isActive  Boolean          @default(true)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  links     FooterLink[]
+
+  @@index([isActive, order])
+  @@index([order])
+}
+
+model FooterLink {
+  id             String         @id @default(uuid())
+  sectionId      String
+  label          String
+  href           String
+  type           FooterLinkType @default(INTERNAL)
+  referenceId    String?
+  order          Int            @default(0)
+  isActive       Boolean        @default(true)
+  opensInNewTab  Boolean        @default(false)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  section        FooterSection  @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+
+  @@index([sectionId, order])
+  @@index([isActive])
+}
+
+model FooterSocialLink {
+  id            String               @id @default(uuid())
+  platform      FooterSocialPlatform
+  label         String
+  href          String
+  iconUrl       String?
+  cloudinaryPublicId String?
+  order         Int                  @default(0)
+  isActive      Boolean              @default(true)
+  opensInNewTab Boolean              @default(true)
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  @@index([isActive, order])
+  @@index([order])
+}
+
+model ContactMessage {
+  id        String   @id @default(uuid())
+  name      String
+  email     String
+  phone     String
+  message   String
+  isRead    Boolean  @default(false)
+  emailSent Boolean  @default(false)
+  emailError String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isRead, createdAt])
+  @@index([createdAt])
+}
+
+model PaymentIntent {
+  id              String          @id @default(uuid())
+  provider        PaymentProvider
+  method          PaymentMethod
+  status          PaymentStatus   @default(PENDING)
+  merchantTradeNo String          @unique
+  providerOrderId String?
+  checkoutUrl     String?
+  universalUrl    String?
+  qrcodeLink      String?
+  currency        String
+  amount          Float
+  userId          String
+  couponCode      String?
+  payload         Json
+  providerPayload Json?
+  paidAt          DateTime?
+  orderId         String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  order           Order?          @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([provider, status])
+  @@index([userId])
+  @@index([orderId])
+}
+
+enum BulkDiscountTargetType {
+  ALL
+  CATEGORY
+  BRAND
+  CATEGORY_AND_BRAND
+}
+
+enum Role {
+  admin
+  employee
+  user
+}
+
+enum OrderStatus {
+  RECEIVED
+  ON_THE_WAY
+  DELIVERED
+}
+
+enum ShippingMethod {
+  DELIVERY
+  PICKUP
+  MRW_OFFICE
+}
+
+enum PaymentMethod {
+  CARD
+  PAYPAL
+  WHATSAPP
+  BINANCE_PAY
+  C2P
+}
+
+enum PaymentProvider {
+  PAYPAL
+  BINANCE
+  C2P
+  MANUAL
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  PAID
+  FAILED
+  CANCELED
+}
+
+enum CouponTargetType {
+  ALL
+  CATEGORY
+  BRAND
+  CATEGORY_AND_BRAND
+  PRODUCT
+}
+
+enum FooterSectionKey {
+  SHOP
+  CATEGORIES
+  BRANDS
+  HELP
+  LEGAL
+  CONTACT
+}
+
+enum FooterLinkType {
+  INTERNAL
+  EXTERNAL
+  CATEGORY
+  BRAND
+  LEGAL_PAGE
+}
+
+enum FooterSocialPlatform {
+  INSTAGRAM
+  FACEBOOK
+  TIKTOK
+  X
+  YOUTUBE
+  WHATSAPP
+  TELEGRAM
+  EMAIL
+  LINKEDIN
+}
+
+enum NotificationType {
+  DISCOUNT      // Producto en wishlist recibió un descuento
+  COUPON        // Nuevo cupón activo disponible en el sistema
+  LOW_STOCK     // Producto en wishlist tiene ≤ 5 unidades
+  BACK_IN_STOCK // Producto en wishlist volvió a tener stock (antes era 0)
+}
