@@ -11,7 +11,7 @@
     "lint": "next lint",
     "prisma:generate": "prisma generate",
     "prisma:deploy": "npx prisma migrate deploy && prisma generate",
-    "seed": "ts-node src/seed/seed-database.ts",
+    "seed": "ts-node -P tsconfig.seed.json --transpile-only -r dotenv/config -r tsconfig-paths/register src/seed/seed-database.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {
@@ -27,8 +27,8 @@
     "@tanstack/react-query": "^5.100.10",
     "bcryptjs": "^2.4.3",
     "canvas-confetti": "^1.9.4",
-    "cloudinary": "^1.41.0",
     "clsx": "^2.1.1",
+    "imagekit": "^6.0.0",
     "leaflet": "^1.9.4",
     "next-auth": "5.0.0-beta.30",
     "nodemailer": "^8.0.5",
@@ -37,6 +37,7 @@
     "react-leaflet": "^4.2.1",
     "react-quill": "^2.0.0",
     "recharts": "^2.15.4",
+    "sharp": "^0.35.3",
     "swiper": "^11.2.10",
     "tailwind-merge": "^3.5.0",
     "zod": "^3.25.76",
@@ -52,6 +53,7 @@
     "@types/react": "^18.3.28",
     "@types/react-dom": "^18.3.7",
     "autoprefixer": "^10.4.27",
+    "dotenv": "^17.4.2",
     "eslint": "^8",
     "eslint-config-next": "^14.2.35",
     "next": "^14.2.35",
@@ -61,6 +63,7 @@
     "react-dom": "18.3.1",
     "tailwindcss": "^3.4.19",
     "ts-node": "^10.9.1",
+    "tsconfig-paths": "^4.2.0",
     "typescript": "^5.9.3"
   }
 }

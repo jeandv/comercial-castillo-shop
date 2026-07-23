@@ -4,9 +4,8 @@ import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { Product } from '@prisma/client';
 import { z } from 'zod';
-import { v2 as cloudinary } from 'cloudinary';
+import { uploadImage } from '@/lib/imagekit';
 import { requireAdmin } from '@/lib/auth-guards';
-cloudinary.config(process.env.CLOUDINARY_URL ?? '');
 
 
 
@@ -167,11 +166,15 @@ const uploadImages = async (images: File[]) => {
     const uploadPromises = images.map(async (image) => {
 
       try {
-        const buffer = await image.arrayBuffer();
-        const base64Image = Buffer.from(buffer).toString('base64');
+        // Optimiza a WebP (máx 1600px de ancho) antes de subir → el mismo espacio
+        // gratis rinde decenas de miles de imágenes en vez de un par de miles.
+        const uploaded = await uploadImage(image, {
+          folder: 'products',
+          width: 1600,
+          fit: 'inside',
+        });
 
-        return cloudinary.uploader.upload(`data:image/png;base64,${base64Image}`)
-          .then(r => r.secure_url);
+        return uploaded.url;
 
       } catch (error) {
         console.log(error);
@@ -188,7 +191,7 @@ const uploadImages = async (images: File[]) => {
 
   } catch (error) {
 
-    console.error('❌ Error uploading to Cloudinary:', error);
+    console.error('❌ Error uploading to ImageKit:', error);
     return null;
 
   }

@@ -58,7 +58,11 @@ export const ProductListAsync = async ({
     discountOnly: discountOnly === "1",
   });
 
-  if (products.length === 0 && !query && !categoryId && !brandId) {
+  // Solo redirigir cuando se pidió una página de paginación fuera de rango
+  // (page > 1). Con el catálogo vacío en la página 1, NO redirigir: eso genera
+  // un loop infinito redirect("/") → "/" → redirect(...) que corrompe el Router
+  // de Next y crashea el cliente. En ese caso mostramos el estado vacío.
+  if (products.length === 0 && page > 1 && !query && !categoryId && !brandId) {
     redirect("/");
   }
 

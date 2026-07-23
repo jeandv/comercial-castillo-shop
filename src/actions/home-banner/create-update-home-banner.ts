@@ -4,9 +4,7 @@ import prisma from '@/lib/prisma';
 import { requireAdmin } from '@/lib/auth-guards';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { v2 as cloudinary } from 'cloudinary';
-
-cloudinary.config(process.env.CLOUDINARY_URL ?? '');
+import { uploadImage, deleteImageByFileId } from '@/lib/imagekit';
 
 const linkSchema = z
   .string()
@@ -57,26 +55,15 @@ export const createUpdateHomeBanner = async (formData: FormData) => {
         return { ok: false, message: 'El archivo debe ser una imagen' };
       }
 
-      const buffer = await imageFile.arrayBuffer();
-      const base64 = Buffer.from(buffer).toString('base64');
-      const mime = imageFile.type || 'image/png';
-
-      const result = await cloudinary.uploader.upload(`data:${mime};base64,${base64}`, {
+      const uploaded = await uploadImage(imageFile, {
         folder: 'home-banners',
-        transformation: [
-          {
-            width: 1920,
-            height: 640,
-            crop: 'fill',
-            gravity: 'center',
-            quality: 'auto',
-            fetch_format: 'auto',
-          },
-        ],
+        width: 1920,
+        height: 640,
+        fit: 'cover',
       });
 
-      imageUrl = result.secure_url;
-      cloudinaryPublicId = result.public_id;
+      imageUrl = uploaded.url;
+      cloudinaryPublicId = uploaded.fileId;
     }
 
     if (mobileImageFile && mobileImageFile.size > 0) {
@@ -84,26 +71,15 @@ export const createUpdateHomeBanner = async (formData: FormData) => {
         return { ok: false, message: 'La imagen mobile debe ser una imagen valida' };
       }
 
-      const buffer = await mobileImageFile.arrayBuffer();
-      const base64 = Buffer.from(buffer).toString('base64');
-      const mime = mobileImageFile.type || 'image/png';
-
-      const result = await cloudinary.uploader.upload(`data:${mime};base64,${base64}`, {
+      const uploaded = await uploadImage(mobileImageFile, {
         folder: 'home-banners-mobile',
-        transformation: [
-          {
-            width: 1080,
-            height: 1200,
-            crop: 'fill',
-            gravity: 'center',
-            quality: 'auto',
-            fetch_format: 'auto',
-          },
-        ],
+        width: 1080,
+        height: 1200,
+        fit: 'cover',
       });
 
-      mobileImageUrl = result.secure_url;
-      mobileCloudinaryPublicId = result.public_id;
+      mobileImageUrl = uploaded.url;
+      mobileCloudinaryPublicId = uploaded.fileId;
     }
 
     if (id) {
@@ -126,15 +102,11 @@ export const createUpdateHomeBanner = async (formData: FormData) => {
       });
 
       if (cloudinaryPublicId && currentBanner.cloudinaryPublicId) {
-        await cloudinary.uploader.destroy(currentBanner.cloudinaryPublicId).catch(() => {
-          console.warn('No se pudo eliminar la imagen anterior del banner');
-        });
+        await deleteImageByFileId(currentBanner.cloudinaryPublicId);
       }
 
       if (mobileCloudinaryPublicId && currentBanner.mobileCloudinaryPublicId) {
-        await cloudinary.uploader.destroy(currentBanner.mobileCloudinaryPublicId).catch(() => {
-          console.warn('No se pudo eliminar la imagen mobile anterior del banner');
-        });
+        await deleteImageByFileId(currentBanner.mobileCloudinaryPublicId);
       }
     } else {
       if (!imageUrl) {

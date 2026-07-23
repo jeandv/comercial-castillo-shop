@@ -45,8 +45,10 @@ export const env = createEnv({
     C2P_COMMERCE_PHONE: z.string().min(1).optional(),
     C2P_COMMERCE_BANK_CODE: z.string().min(4).optional(),
 
-    // Cloudinary
-    CLOUDINARY_URL: z.string().min(1, 'CLOUDINARY_URL requerido'),
+    // ImageKit (storage + CDN de imágenes)
+    IMAGEKIT_PUBLIC_KEY: z.string().min(1, 'IMAGEKIT_PUBLIC_KEY requerido'),
+    IMAGEKIT_PRIVATE_KEY: z.string().min(1, 'IMAGEKIT_PRIVATE_KEY requerido'),
+    IMAGEKIT_URL_ENDPOINT: z.string().url('IMAGEKIT_URL_ENDPOINT debe ser una URL válida'),
   },
 
   /**
@@ -81,7 +83,9 @@ export const env = createEnv({
     C2P_MERCHANT_ID: process.env.C2P_MERCHANT_ID,
     C2P_COMMERCE_PHONE: process.env.C2P_COMMERCE_PHONE,
     C2P_COMMERCE_BANK_CODE: process.env.C2P_COMMERCE_BANK_CODE,
-    CLOUDINARY_URL: process.env.CLOUDINARY_URL,
+    IMAGEKIT_PUBLIC_KEY: process.env.IMAGEKIT_PUBLIC_KEY,
+    IMAGEKIT_PRIVATE_KEY: process.env.IMAGEKIT_PRIVATE_KEY,
+    IMAGEKIT_URL_ENDPOINT: process.env.IMAGEKIT_URL_ENDPOINT,
     NEXT_PUBLIC_PAYPAL_CLIENT_ID: process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID,
   },
 

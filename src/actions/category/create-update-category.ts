@@ -4,11 +4,7 @@ import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/auth-guards';
-
-
-import { v2 as cloudinary } from 'cloudinary';
-
-cloudinary.config(process.env.CLOUDINARY_URL ?? '');
+import { uploadImage } from '@/lib/imagekit';
 
 const categorySchema = z.object({
   id: z.string().uuid().optional().nullable(),
@@ -36,16 +32,14 @@ export const createUpdateCategory = async (formData: FormData) => {
     let imageUrl: string | undefined;
 
     if (imageFile && imageFile.size > 0) {
-      const buffer = await imageFile.arrayBuffer();
-      const base64 = Buffer.from(buffer).toString('base64');
-      const mime = imageFile.type || 'image/png';
-
-      const result = await cloudinary.uploader.upload(`data:${mime};base64,${base64}`, {
+      const uploaded = await uploadImage(imageFile, {
         folder: 'categories',
-        transformation: [{ width: 800, height: 600, crop: 'fill' }],
+        width: 800,
+        height: 600,
+        fit: 'cover',
       });
 
-      imageUrl = result.secure_url;
+      imageUrl = uploaded.url;
     }
 
     const categoryData = {
