@@ -4,9 +4,7 @@ import prisma from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth-guards";
 import { footerSocialLinkSchema } from "@/lib/schemas/footer.schema";
 import { revalidateFooter } from "./footer-helpers";
-import { v2 as cloudinary } from "cloudinary";
-
-cloudinary.config(process.env.CLOUDINARY_URL ?? "");
+import { uploadImage, deleteImageByFileId } from "@/lib/imagekit";
 
 export const createUpdateFooterSocialLink = async (payload: unknown) => {
   const guard = await requireAdmin();
@@ -37,26 +35,15 @@ export const createUpdateFooterSocialLink = async (payload: unknown) => {
         };
       }
 
-      const buffer = await iconFile.arrayBuffer();
-      const base64 = Buffer.from(buffer).toString("base64");
-      const mime = iconFile.type || "image/png";
-
-      const result = await cloudinary.uploader.upload(`data:${mime};base64,${base64}`, {
+      const uploaded = await uploadImage(iconFile, {
         folder: "footer-social-icons",
-        resource_type: "image",
-        transformation: [
-          {
-            width: 96,
-            height: 96,
-            crop: "fit",
-            quality: "auto",
-            fetch_format: "auto",
-          },
-        ],
+        width: 96,
+        height: 96,
+        fit: "inside",
       });
 
-      iconUrl = result.secure_url;
-      cloudinaryPublicId = result.public_id;
+      iconUrl = uploaded.url;
+      cloudinaryPublicId = uploaded.fileId;
     }
 
     if (parsed.data.id) {
@@ -84,9 +71,7 @@ export const createUpdateFooterSocialLink = async (payload: unknown) => {
       });
 
       if (cloudinaryPublicId && currentLink.cloudinaryPublicId) {
-        await cloudinary.uploader.destroy(currentLink.cloudinaryPublicId).catch(() => {
-          console.warn("No se pudo eliminar el icono anterior del footer");
-        });
+        await deleteImageByFileId(currentLink.cloudinaryPublicId);
       }
     } else {
       await prisma.footerSocialLink.create({

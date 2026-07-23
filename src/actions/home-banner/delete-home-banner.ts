@@ -3,9 +3,7 @@
 import prisma from '@/lib/prisma';
 import { requireAdmin } from '@/lib/auth-guards';
 import { revalidatePath } from 'next/cache';
-import { v2 as cloudinary } from 'cloudinary';
-
-cloudinary.config(process.env.CLOUDINARY_URL ?? '');
+import { deleteImageByFileId } from '@/lib/imagekit';
 
 export const deleteHomeBanner = async (id: string) => {
   const guard = await requireAdmin();
@@ -18,15 +16,11 @@ export const deleteHomeBanner = async (id: string) => {
     await prisma.homeBanner.delete({ where: { id } });
 
     if (banner.cloudinaryPublicId) {
-      await cloudinary.uploader.destroy(banner.cloudinaryPublicId).catch(() => {
-        console.warn('No se pudo eliminar la imagen del banner en Cloudinary');
-      });
+      await deleteImageByFileId(banner.cloudinaryPublicId);
     }
 
     if (banner.mobileCloudinaryPublicId) {
-      await cloudinary.uploader.destroy(banner.mobileCloudinaryPublicId).catch(() => {
-        console.warn('No se pudo eliminar la imagen mobile del banner en Cloudinary');
-      });
+      await deleteImageByFileId(banner.mobileCloudinaryPublicId);
     }
 
     revalidatePath('/admin/home-banners');

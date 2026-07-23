@@ -4,9 +4,7 @@ import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/auth-guards';
-import { v2 as cloudinary } from 'cloudinary';
-
-cloudinary.config(process.env.CLOUDINARY_URL ?? '');
+import { uploadImage } from '@/lib/imagekit';
 
 const brandSchema = z.object({
   id: z.string().uuid().optional().nullable(),
@@ -31,16 +29,14 @@ export const createUpdateBrand = async (formData: FormData) => {
     let logoUrl: string | undefined;
 
     if (logoFile && logoFile.size > 0) {
-      const buffer = await logoFile.arrayBuffer();
-      const base64 = Buffer.from(buffer).toString('base64');
-      const mime = logoFile.type || 'image/png';
-
-      const result = await cloudinary.uploader.upload(`data:${mime};base64,${base64}`, {
+      const uploaded = await uploadImage(logoFile, {
         folder: 'brands',
-        transformation: [{ width: 400, height: 200, crop: 'fit' }],
+        width: 400,
+        height: 200,
+        fit: 'inside',
       });
 
-      logoUrl = result.secure_url;
+      logoUrl = uploaded.url;
     }
 
     if (id) {
