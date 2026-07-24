@@ -4,7 +4,10 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
+  // Runtime (serverless/Vercel): conexión POOLED — evita agotar conexiones.
+  url       = env("DATABASE_URL")
+  // Migraciones / db push: conexión DIRECTA (sin pooler), necesaria para DDL.
+  directUrl = env("DIRECT_URL")
 }
 
 model Category {
