@@ -100,7 +100,7 @@ VALUES
 
 INSERT INTO "FooterSetting" ("key", "value", "createdAt", "updatedAt")
 VALUES
-  ('brand_name', 'JEANDV Shop', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+  ('brand_name', 'title', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
   ('brand_description', 'Tecnologia, estilo y productos seleccionados para comprar de forma simple y segura.', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
   ('copyright_text', 'Todos los derechos reservados.', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
   ('developer_credit', 'Construido por jeanrondon.dev', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),

@@ -15,7 +15,7 @@ export const FOOTER_SETTING_KEYS = {
 } as const;
 
 export const DEFAULT_FOOTER_SETTINGS = {
-  brandName: "JEANDV Shop",
+  brandName: "title Shop",
   brandDescription:
     "Tecnologia, estilo y productos seleccionados para comprar de forma simple y segura.",
   copyrightText:

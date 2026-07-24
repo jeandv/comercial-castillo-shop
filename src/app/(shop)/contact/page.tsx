@@ -5,7 +5,7 @@ import { Title } from "@/components";
 import { ContactForm } from "./ui/ContactForm";
 
 export const metadata: Metadata = {
-  title: "Contacto | JeandvShop",
+  title: "Contacto | title",
   description:
     "Escríbenos para resolver dudas sobre productos, compras, envíos y soporte.",
 };

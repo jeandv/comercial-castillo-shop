@@ -6,7 +6,7 @@ import { PublicLegalPage } from "../legal-page";
 export async function generateMetadata(): Promise<Metadata> {
   const page = await getLegalPageBySlug("politicas-envio", true);
   return {
-    title: page?.metaTitle ?? "Políticas de envío | JeandvShop",
+    title: page?.metaTitle ?? "Políticas de envío | title",
     description: page?.metaDescription ?? "Consulta los tiempos y condiciones de envío.",
   };
 }

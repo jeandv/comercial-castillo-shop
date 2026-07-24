@@ -6,8 +6,8 @@ import { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: {
-    template: "%s - Jeandv | Shop",
-    default: "Home - Jeandv | Shop",
+    template: "%s - title | Shop",
+    default: "Home - title | Shop",
   },
   description: "Una tienda virtual de productos",
 };

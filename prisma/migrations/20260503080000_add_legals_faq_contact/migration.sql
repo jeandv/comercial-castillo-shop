@@ -105,6 +105,6 @@ VALUES
 
 INSERT INTO "SystemSetting" ("key", "value", "createdAt", "updatedAt")
 VALUES
-  ('contact_email', 'contacto@jeandvshop.com', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+  ('contact_email', 'contacto@title.com', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
   ('contact_whatsapp_phone', '584120000000', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
   ('contact_whatsapp_message', 'Hola, quiero hacer una consulta sobre JeandvShop.', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);

@@ -35,7 +35,7 @@ export const TopMenu = () => {
               <span
                 className={`${titleFont.className} text-2xl font-semibold tracking-tighter text-primary-700 antialiased`}
               >
-                JeandvShop
+                Title
               </span>
             </Link>
           </div>

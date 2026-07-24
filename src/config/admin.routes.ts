@@ -74,12 +74,12 @@ export const adminRouteSections: AdminRouteSection[] = [
     title: "Contenido del sitio",
     subTitle: "Home, pie de página, políticas y preguntas frecuentes",
     routes: [
-      {
-        title: "Banners Home",
-        subTitle: "Carrusel principal de inicio",
-        path: "/admin/home-banners",
-        icon: IoImagesOutline,
-      },
+      // {
+      //   title: "Banners Home",
+      //   subTitle: "Carrusel principal de inicio",
+      //   path: "/admin/home-banners",
+      //   icon: IoImagesOutline,
+      // },
       {
         title: "Footer",
         subTitle: "Pie de página, enlaces y redes",
