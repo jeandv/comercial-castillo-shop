@@ -6,7 +6,7 @@ import { PublicLegalPage } from "../legal-page";
 export async function generateMetadata(): Promise<Metadata> {
   const page = await getLegalPageBySlug("terminos-condiciones", true);
   return {
-    title: page?.metaTitle ?? "Términos y condiciones | JeandvShop",
+    title: page?.metaTitle ?? "Términos y condiciones | title",
     description: page?.metaDescription ?? "Conoce las condiciones de compra y uso del sitio.",
   };
 }

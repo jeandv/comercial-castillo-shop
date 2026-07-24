@@ -93,17 +93,18 @@ export const useProductForm = (product: Partial<Product> & { ProductImage?: Prod
       }
     }
 
-    const { ok, product: updatedProduct } = await createUpdateProduct(formData);
+    const result = await createUpdateProduct(formData);
 
-    if (!ok) {
+    if (!result.ok) {
       setAdminProcessing('error');
-      alert('Producto no se pudo actualizar');
+      // El servidor ya explica qué falló (slug duplicado, validación, etc.).
+      alert(result.message ?? 'Producto no se pudo actualizar');
       return;
     }
 
     setAdminProcessing('success');
     invalidateProducts();
-    router.replace(`/admin/product/${updatedProduct?.slug}`);
+    router.replace(`/admin/product/${result.product?.slug}`);
   };
 
   return {

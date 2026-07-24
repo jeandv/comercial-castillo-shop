@@ -74,7 +74,7 @@ export const submitContactForm = async (payload: ContactFormData) => {
     const transporter = getTransporter();
 
     await transporter.sendMail({
-      from: `"JeandvShop Contacto" <${process.env.MAIL_USER}>`,
+      from: `"title Contacto" <${process.env.MAIL_USER}>`,
       to: settings.contactEmail,
       replyTo: parsed.data.email,
       subject: `Nuevo mensaje de contacto: ${parsed.data.name}`,

@@ -237,7 +237,7 @@ export const AddToCart = ({ product, initialIsInWishlist = false, whatsappPhone 
           className="btn-premium group"
         />
 
-        <CasheaBanner />
+        {/*<CasheaBanner />*/}
       </div>
 
       {/* Trust Badges */}

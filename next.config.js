@@ -45,6 +45,12 @@ const nextConfig = {
       {
         protocol: 'https',
         hostname: 'ik.imagekit.io'
+      },
+      {
+        // Imágenes legacy subidas a Cloudinary antes de migrar a ImageKit.
+        // Se siguen sirviendo desde Cloudinary hasta que se re-suban a ImageKit.
+        protocol: 'https',
+        hostname: 'res.cloudinary.com'
       }
     ]
   }

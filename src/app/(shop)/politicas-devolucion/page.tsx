@@ -6,7 +6,7 @@ import { PublicLegalPage } from "../legal-page";
 export async function generateMetadata(): Promise<Metadata> {
   const page = await getLegalPageBySlug("politicas-devolucion", true);
   return {
-    title: page?.metaTitle ?? "Políticas de devolución | JeandvShop",
+    title: page?.metaTitle ?? "Políticas de devolución | title",
     description: page?.metaDescription ?? "Revisa condiciones para cambios, garantías y devoluciones.",
   };
 }

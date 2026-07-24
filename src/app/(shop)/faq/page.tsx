@@ -5,7 +5,7 @@ import { FaqAccordion } from "./ui/FaqAccordion";
 import { Title } from "@/components";
 
 export const metadata: Metadata = {
-  title: "FAQ | JeandvShop",
+  title: "FAQ | title",
   description: "Preguntas frecuentes sobre compras, envíos, pagos y soporte.",
 };
 

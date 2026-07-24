@@ -82,7 +82,7 @@ export const createUpdateProduct = async (formData: FormData) => {
 
       if (id) {
         // Actualizar
-        product = await prisma.product.update({
+        product = await tx.product.update({
           where: { id },
           data: {
             ...rest,
@@ -95,7 +95,7 @@ export const createUpdateProduct = async (formData: FormData) => {
 
       } else {
         // Crear
-        product = await prisma.product.create({
+        product = await tx.product.create({
           data: {
             ...rest,
             discountEndsAt: discountEndsAt ? new Date(discountEndsAt) : null,
@@ -118,7 +118,7 @@ export const createUpdateProduct = async (formData: FormData) => {
           throw new Error('No se pudo cargar las imágenes, rollingback');
         }
 
-        await prisma.productImage.createMany({
+        await tx.productImage.createMany({
           data: images.map(image => ({
             url: image!,
             productId: product.id,
@@ -147,8 +147,28 @@ export const createUpdateProduct = async (formData: FormData) => {
     }
 
 
-  } catch (error) {
+  } catch (error: any) {
     console.error('❌ Error saving product:', error);
+
+    // P2002 = violación de índice único. Sin esto el usuario sólo veía un
+    // mensaje genérico y tenía que leer los logs para saber qué campo repitió.
+    if (error?.code === 'P2002') {
+      const target = error?.meta?.target;
+      const field = Array.isArray(target) ? target[0] : target;
+
+      if (field === 'slug') {
+        return {
+          ok: false,
+          message: `Ya existe un producto con el slug "${product.slug}". Cambiá el slug para continuar.`
+        }
+      }
+
+      return {
+        ok: false,
+        message: `Ya existe un producto con ese valor en "${field ?? 'un campo único'}".`
+      }
+    }
+
     return {
       ok: false,
       message: 'Revisar los logs, no se pudo actualizar/crear'

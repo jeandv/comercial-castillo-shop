@@ -75,6 +75,13 @@ interface BinancePayIntentView {
 
 const emptyVariantOptions = {};
 
+// Providers.tsx sólo monta el PayPalScriptProvider si hay client-id. Sin él,
+// cualquier hook o componente de @paypal/react-paypal-js revienta por falta de
+// contexto, así que los métodos que dependen de PayPal no se ofrecen.
+const isPayPalConfigured = Boolean(process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID);
+
+const paypalPaymentMethods: PaymentMethod[] = ["CARD", "PAYPAL"];
+
 const paymentOptions: Array<{
   id: PaymentMethod;
   title: string;
@@ -96,20 +103,20 @@ const paymentOptions: Array<{
     icon: IoLogoPaypal,
     colorClass: "text-sky-600",
   },
-  {
-    id: "BINANCE_PAY",
-    title: "Binance Pay USDT",
-    description: "Paga exacto en USDT con QR o enlace.",
-    icon: IoQrCodeOutline,
-    colorClass: "text-amber-500",
-  },
-  {
-    id: "C2P",
-    title: "Pago Móvil C2P",
-    description: "Paga el total en bolívares de forma segura.",
-    icon: IoPhonePortraitOutline,
-    colorClass: "text-emerald-600",
-  },
+  // {
+  //   id: "BINANCE_PAY",
+  //   title: "Binance Pay USDT",
+  //   description: "Paga exacto en USDT con QR o enlace.",
+  //   icon: IoQrCodeOutline,
+  //   colorClass: "text-amber-500",
+  // },
+  // {
+  //   id: "C2P",
+  //   title: "Pago Móvil C2P",
+  //   description: "Paga el total en bolívares de forma segura.",
+  //   icon: IoPhonePortraitOutline,
+  //   colorClass: "text-emerald-600",
+  // },
   {
     id: "WHATSAPP",
     title: "Coordinar por WhatsApp",
@@ -119,10 +126,16 @@ const paymentOptions: Array<{
   },
 ];
 
+const availablePaymentOptions = paymentOptions.filter(
+  (option) => isPayPalConfigured || !paypalPaymentMethods.includes(option.id),
+);
+
+const defaultPaymentMethod: PaymentMethod =
+  availablePaymentOptions[0]?.id ?? "WHATSAPP";
+
 export const PlaceOrder = ({ dbAddress, whatsappPhone }: Props) => {
   const exchangeState = useExchangeRate();
   const quote = exchangeState?.quote ?? null;
-  const [{ isPending: isPayPalPending }] = usePayPalScriptReducer();
   const [loaded, setLoaded] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [couponError, setCouponError] = useState("");
@@ -130,7 +143,8 @@ export const PlaceOrder = ({ dbAddress, whatsappPhone }: Props) => {
   const [isCreatingBinanceIntent, setIsCreatingBinanceIntent] = useState(false);
   const [isProcessingC2P, setIsProcessingC2P] = useState(false);
   const [isAddressConfirmed, setIsAddressConfirmed] = useState(false);
-  const [selectedMethod, setSelectedMethod] = useState<PaymentMethod>("CARD");
+  const [selectedMethod, setSelectedMethod] =
+    useState<PaymentMethod>(defaultPaymentMethod);
   const [binanceIntent, setBinanceIntent] =
     useState<BinancePayIntentView | null>(null);
   const [couponInput, setCouponInput] = useState("");
@@ -593,7 +607,7 @@ export const PlaceOrder = ({ dbAddress, whatsappPhone }: Props) => {
             </div>
 
             <div className="grid gap-3">
-              {paymentOptions.map((option, index) => {
+              {availablePaymentOptions.map((option, index) => {
                 const Icon = option.icon;
                 const isSelected = selectedMethod === option.id;
 
@@ -720,13 +734,12 @@ export const PlaceOrder = ({ dbAddress, whatsappPhone }: Props) => {
               </div>
             )}
 
-            {hasCartItems && selectedMethod === "CARD" && (
+            {isPayPalConfigured && hasCartItems && selectedMethod === "CARD" && (
               <PayPalPaymentButtons
                 fundingSource={FUNDING.CARD}
                 disabled={
                   isPlacingOrder ||
                   isPricingPending ||
-                  isPayPalPending ||
                   !pricingSummary ||
                   !isAddressConfirmed
                 }
@@ -736,21 +749,22 @@ export const PlaceOrder = ({ dbAddress, whatsappPhone }: Props) => {
               />
             )}
 
-            {hasCartItems && selectedMethod === "PAYPAL" && (
-              <PayPalPaymentButtons
-                fundingSource={FUNDING.PAYPAL}
-                disabled={
-                  isPlacingOrder ||
-                  isPricingPending ||
-                  isPayPalPending ||
-                  !pricingSummary ||
-                  !isAddressConfirmed
-                }
-                createOrder={onCreatePayPalOrder}
-                onApprove={onApprovePayPalOrder}
-                forceReRender={[roundedTotal, selectedMethod]}
-              />
-            )}
+            {isPayPalConfigured &&
+              hasCartItems &&
+              selectedMethod === "PAYPAL" && (
+                <PayPalPaymentButtons
+                  fundingSource={FUNDING.PAYPAL}
+                  disabled={
+                    isPlacingOrder ||
+                    isPricingPending ||
+                    !pricingSummary ||
+                    !isAddressConfirmed
+                  }
+                  createOrder={onCreatePayPalOrder}
+                  onApprove={onApprovePayPalOrder}
+                  forceReRender={[roundedTotal, selectedMethod]}
+                />
+              )}
 
             {hasCartItems && selectedMethod === "BINANCE_PAY" && (
               <BinancePayPanel
@@ -1225,23 +1239,29 @@ interface PayPalPaymentButtonsProps {
   onApprove: (data: OnApproveData, actions: OnApproveActions) => Promise<void>;
 }
 
+// El hook vive acá y no en PlaceOrder: este componente sólo se monta cuando
+// PayPal está configurado, así que el contexto del provider siempre existe.
 const PayPalPaymentButtons = ({
   fundingSource,
   disabled,
   forceReRender,
   createOrder,
   onApprove,
-}: PayPalPaymentButtonsProps) => (
-  <PayPalButtons
-    fundingSource={fundingSource}
-    disabled={disabled}
-    forceReRender={forceReRender}
-    createOrder={createOrder}
-    onApprove={onApprove}
-    style={{
-      layout: "vertical",
-      shape: "rect",
-      label: fundingSource === FUNDING.CARD ? "pay" : "paypal",
-    }}
-  />
-);
+}: PayPalPaymentButtonsProps) => {
+  const [{ isPending }] = usePayPalScriptReducer();
+
+  return (
+    <PayPalButtons
+      fundingSource={fundingSource}
+      disabled={disabled || isPending}
+      forceReRender={forceReRender}
+      createOrder={createOrder}
+      onApprove={onApprove}
+      style={{
+        layout: "vertical",
+        shape: "rect",
+        label: fundingSource === FUNDING.CARD ? "pay" : "paypal",
+      }}
+    />
+  );
+};

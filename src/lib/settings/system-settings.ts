@@ -16,9 +16,9 @@ export type SystemSettingKey =
   (typeof SYSTEM_SETTING_KEYS)[keyof typeof SYSTEM_SETTING_KEYS];
 
 export const DEFAULT_CONTACT_SETTINGS = {
-  contactEmail: "contacto@jeandvshop.com",
+  contactEmail: "contacto@title.com",
   contactWhatsappPhone: "584120000000",
-  contactWhatsappMessage: "Hola, quiero hacer una consulta sobre JeandvShop.",
+  contactWhatsappMessage: "Hola, quiero hacer una consulta sobre title.",
 };
 
 export const DEFAULT_EXCHANGE_SETTINGS = {

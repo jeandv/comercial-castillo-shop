@@ -6,7 +6,7 @@ import { PublicLegalPage } from "../legal-page";
 export async function generateMetadata(): Promise<Metadata> {
   const page = await getLegalPageBySlug("politica-privacidad", true);
   return {
-    title: page?.metaTitle ?? "Política de privacidad | JeandvShop",
+    title: page?.metaTitle ?? "Política de privacidad | title",
     description: page?.metaDescription ?? "Informacion sobre el tratamiento de datos personales.",
   };
 }

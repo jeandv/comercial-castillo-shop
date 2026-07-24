@@ -93,7 +93,7 @@ export default async function Home({ searchParams }: Props) {
 
           {(brandsVisible || categoriesVisible || recentlyViewedVisible) && (
             <section className="mb-12">
-              {brandsVisible && (
+              {/*{brandsVisible && (
                 <>
                   <div className="flex items-center justify-between mb-4 px-2">
                     <h2 className="text-sm font-bold text-slate-400 uppercase tracking-widest">
@@ -116,7 +116,7 @@ export default async function Home({ searchParams }: Props) {
                     <BrandsGridAsync variant="row" />
                   </Suspense>
                 </>
-              )}
+              )}*/}
 
               {categoriesVisible && (
                 <>
@@ -143,7 +143,7 @@ export default async function Home({ searchParams }: Props) {
                 </>
               )}
 
-              {recentlyViewedVisible && <RecentlyViewedProducts />}
+              {/*{recentlyViewedVisible && <RecentlyViewedProducts />}*/}
             </section>
           )}
         </>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   IoAddOutline,
   IoCheckmarkOutline,
@@ -8,10 +9,14 @@ import {
 } from "react-icons/io5";
 import { createUpdateCategory } from "@/actions";
 import { useUIStore } from "@/store";
-import clsx from "clsx";
 import { useInvalidateAdminCategories } from "@/hooks/useAdminCategoriesQuery";
 
-export const QuickAddCategory = () => {
+interface Props {
+  onCreated?: (categoryId: string) => void;
+}
+
+export const QuickAddCategory = ({ onCreated }: Props) => {
+  const router = useRouter();
   const [isAdding, setIsAdding] = useState(false);
   const [name, setName] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -28,12 +33,12 @@ export const QuickAddCategory = () => {
     const formData = new FormData();
     formData.append("name", name.trim());
 
-    const { ok, message } = await createUpdateCategory(formData);
+    const result = await createUpdateCategory(formData);
 
     setIsLoading(false);
 
-    if (!ok) {
-      setError(message || "Error");
+    if (!result.ok) {
+      setError(result.message || "Error");
       setAdminProcessing("error");
       return;
     }
@@ -42,6 +47,9 @@ export const QuickAddCategory = () => {
     setName("");
     setIsAdding(false);
     invalidateCategories();
+
+    if (result.category) onCreated?.(result.category.id);
+    router.refresh();
   };
 
   if (!isAdding) {

@@ -47,23 +47,26 @@ export const createUpdateCategory = async (formData: FormData) => {
       ...(imageUrl && { imageUrl }),
     };
 
+    let category;
+
     if (id) {
       // Actualizar
-      await prisma.category.update({
+      category = await prisma.category.update({
         where: { id },
         data: categoryData,
       });
     } else {
       // Crear
-      await prisma.category.create({
+      category = await prisma.category.create({
         data: categoryData,
       });
     }
 
     revalidatePath('/admin/categories');
+    revalidatePath('/admin/product/[slug]', 'page');
     revalidatePath('/');
-    return { ok: true };
-    
+    return { ok: true, category: { id: category.id, name: category.name } };
+
   } catch (error: any) {
     console.error(error);
     if (error.code === 'P2002') {

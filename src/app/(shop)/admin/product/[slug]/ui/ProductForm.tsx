@@ -20,6 +20,7 @@ import {
   IoPricetagOutline,
 } from "react-icons/io5";
 import { QuickAddCategory } from "./QuickAddCategory";
+import { QuickAddBrand } from "./QuickAddBrand";
 import { useProductForm } from "@/hooks/useProductForm";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { deleteProduct, restoreProduct } from "@/actions";
@@ -66,6 +67,28 @@ export const ProductForm = ({
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [pendingCategoryId, setPendingCategoryId] = useState<string | null>(
+    null,
+  );
+  const [pendingBrandId, setPendingBrandId] = useState<string | null>(null);
+
+  // El <select> es no controlado: sólo acepta el valor una vez que router.refresh()
+  // trajo la lista con el ítem recién creado. Antes de eso el DOM lo descarta.
+  useEffect(() => {
+    if (!pendingCategoryId) return;
+    if (!categories.some((c) => c.id === pendingCategoryId)) return;
+
+    setValue("categoryId", pendingCategoryId, { shouldValidate: true });
+    setPendingCategoryId(null);
+  }, [categories, pendingCategoryId, setValue]);
+
+  useEffect(() => {
+    if (!pendingBrandId) return;
+    if (!brands.some((b) => b.id === pendingBrandId)) return;
+
+    setValue("brandId", pendingBrandId, { shouldValidate: true });
+    setPendingBrandId(null);
+  }, [brands, pendingBrandId, setValue]);
 
   useEffect(() => {
     // Generate previews
@@ -408,167 +431,6 @@ export const ProductForm = ({
 
             <div className="flex flex-col space-y-2">
               <label className="text-xs font-bold uppercase tracking-widest text-slate-400">
-                Costo
-              </label>
-              <div className="relative">
-                <span className="absolute left-3 top-3.5 text-slate-400">
-                  $
-                </span>
-                <input
-                  type="text"
-                  step="0.01"
-                  className="w-full p-3 pl-7 border border-slate-200 rounded-md bg-slate-50 focus:bg-white focus:border-primary-300 focus:ring-4 focus:ring-primary-50 transition-all outline-none font-bold text-slate-700"
-                  {...register("costPrice")}
-                  onInput={(e) => {
-                    e.currentTarget.value = e.currentTarget.value.replace(
-                      /[^0-9.]/g,
-                      "",
-                    );
-                  }}
-                />
-              </div>
-              {errors.costPrice && (
-                <span className="text-red-500 text-xs">
-                  {errors.costPrice.message}
-                </span>
-              )}
-            </div>
-
-            <div className="flex flex-col space-y-2">
-              <label className="text-xs font-bold uppercase tracking-widest text-slate-400">
-                % Descuento
-              </label>
-              <div className="relative">
-                <input
-                  type="number"
-                  className="w-full p-3 border border-slate-200 rounded-md bg-slate-50 focus:bg-white focus:border-primary-300 focus:ring-4 focus:ring-primary-50 transition-all outline-none pr-8 font-bold text-red-600"
-                  {...register("discount")}
-                  onKeyDown={(e) => {
-                    if (["e", "E", "+", "-", "."].includes(e.key))
-                      e.preventDefault();
-                  }}
-                  onInput={(e) => {
-                    e.currentTarget.value = e.currentTarget.value.replace(
-                      /[^0-9]/g,
-                      "",
-                    );
-                  }}
-                />
-                <span className="absolute right-3 top-3.5 text-slate-400 font-bold">
-                  %
-                </span>
-              </div>
-              {errors.discount && (
-                <span className="text-red-500 text-xs">
-                  {errors.discount.message}
-                </span>
-              )}
-            </div>
-
-            <div className="flex flex-col md:col-span-3 bg-slate-50 border border-slate-100 rounded-md p-5 gap-5 shadow-sm">
-              <div className="flex flex-col md:flex-row justify-between md:items-center border-b border-slate-200 pb-4 gap-3">
-                <span className="text-sm text-slate-500 font-bold uppercase tracking-wider flex items-center">
-                  <IoPricetagOutline className="mr-2 text-primary-500 w-5 h-5" />
-                  Calculadora de Precio
-                </span>
-
-                {currentDiscount > 0 ? (
-                  <span className="text-base font-bold text-slate-700 flex items-center bg-white px-4 py-2 rounded-md shadow-sm border border-slate-100 animate-fade-in">
-                    Precio Final:{" "}
-                    <span className="text-red-600 text-2xl ml-2 font-black">
-                      ${calculatedFinalPrice}
-                    </span>
-                    {exchangeQuote && (
-                      <span className="text-xs text-emerald-700 ml-3 font-bold bg-emerald-50 px-2 py-1 rounded-md uppercase tracking-wider">
-                        {" "}
-                        {bolivarFormat(
-                          usdToBolivares(finalPriceNumber, exchangeQuote.rate),
-                        )}
-                      </span>
-                    )}
-                    <span className="text-xs text-green-600 ml-3 font-bold bg-green-50 px-2 py-1 rounded-md uppercase tracking-wider">
-                      Ahorro: ${discountAmount}
-                    </span>
-                  </span>
-                ) : (
-                  <span className="text-sm text-slate-400 font-medium italic">
-                    Sin descuento aplicado
-                  </span>
-                )}
-              </div>
-
-              <div className="flex flex-col space-y-2">
-                <label className="text-xs font-bold uppercase tracking-widest text-slate-400">
-                  Fin del Descuento
-                </label>
-                <div className="flex gap-2 w-full md:w-1/2">
-                  <div className="w-1/4">
-                    <label className="block text-[10px] text-slate-400 font-bold mb-1 ml-1 uppercase tracking-wider">
-                      Día
-                    </label>
-                    <input
-                      type="number"
-                      placeholder="DD"
-                      className="w-full p-3 border border-slate-200 rounded-md bg-white focus:ring-4 focus:ring-primary-50 transition-all outline-none text-center font-medium shadow-sm"
-                      {...register("discountEndDay")}
-                      onKeyDown={(e) => {
-                        if (["e", "E", "+", "-", "."].includes(e.key))
-                          e.preventDefault();
-                      }}
-                      onInput={(e) => {
-                        e.currentTarget.value = e.currentTarget.value.replace(
-                          /[^0-9]/g,
-                          "",
-                        );
-                      }}
-                    />
-                  </div>
-                  <div className="w-2/4">
-                    <label className="block text-[10px] text-slate-400 font-bold mb-1 ml-1 uppercase tracking-wider">
-                      Mes
-                    </label>
-                    <select
-                      className="w-full p-3 border border-slate-200 rounded-md bg-white focus:ring-4 focus:ring-primary-50 transition-all outline-none font-medium shadow-sm"
-                      {...register("discountEndMonth")}
-                    >
-                      <option value="">Mes...</option>
-                      <option value="1">Enero</option>
-                      <option value="2">Febrero</option>
-                      <option value="3">Marzo</option>
-                      <option value="4">Abril</option>
-                      <option value="5">Mayo</option>
-                      <option value="6">Junio</option>
-                      <option value="7">Julio</option>
-                      <option value="8">Agosto</option>
-                      <option value="9">Septiembre</option>
-                      <option value="10">Octubre</option>
-                      <option value="11">Noviembre</option>
-                      <option value="12">Diciembre</option>
-                    </select>
-                  </div>
-                  <div className="w-1/4">
-                    <label className="block text-[10px] text-slate-400 font-bold mb-1 ml-1 uppercase tracking-wider">
-                      Hora
-                    </label>
-                    <input
-                      type="time"
-                      className="w-full p-3 border border-slate-200 rounded-md bg-white focus:ring-4 focus:ring-primary-50 transition-all outline-none font-medium shadow-sm"
-                      {...register("discountEndTime")}
-                    />
-                  </div>
-                </div>
-                {errors.discountEndDay && (
-                  <span className="text-red-500 text-xs">
-                    {errors.discountEndDay.message}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="flex flex-col space-y-2">
-              <label className="text-xs font-bold uppercase tracking-widest text-slate-400">
                 Stock
               </label>
               <input
@@ -609,7 +471,7 @@ export const ProductForm = ({
                   {errors.categoryId.message}
                 </span>
               )}
-              <QuickAddCategory />
+              <QuickAddCategory onCreated={setPendingCategoryId} />
             </div>
           </div>
 
@@ -632,6 +494,7 @@ export const ProductForm = ({
                 </option>
               ))}
             </select>
+            <QuickAddBrand onCreated={setPendingBrandId} />
           </div>
 
           <div className="flex flex-col space-y-2">
@@ -652,6 +515,32 @@ export const ProductForm = ({
             {errors.tags && (
               <span className="text-red-500 text-xs">
                 {errors.tags.message}
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-col space-y-2">
+            <label className="text-xs font-bold uppercase tracking-widest text-slate-400">
+              Costo
+            </label>
+            <div className="relative">
+              <span className="absolute left-3 top-3.5 text-slate-400">$</span>
+              <input
+                type="text"
+                step="0.01"
+                className="w-full p-3 pl-7 border border-slate-200 rounded-md bg-slate-50 focus:bg-white focus:border-primary-300 focus:ring-4 focus:ring-primary-50 transition-all outline-none font-bold text-slate-700"
+                {...register("costPrice")}
+                onInput={(e) => {
+                  e.currentTarget.value = e.currentTarget.value.replace(
+                    /[^0-9.]/g,
+                    "",
+                  );
+                }}
+              />
+            </div>
+            {errors.costPrice && (
+              <span className="text-red-500 text-xs">
+                {errors.costPrice.message}
               </span>
             )}
           </div>
@@ -810,6 +699,149 @@ export const ProductForm = ({
                 </button>
               </div>
             ))}
+          </div>
+        </div>
+
+        {/* Descuentos */}
+        <div className="bg-white p-8 rounded-md shadow-premium border border-slate-100 space-y-6">
+          <div className="border-b border-slate-100 pb-4">
+            <h2 className="text-xl font-bold text-slate-900">Descuentos</h2>
+            <p className="text-sm text-slate-500">
+              Define la promoción y su vigencia
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="flex flex-col space-y-2">
+              <label className="text-xs font-bold uppercase tracking-widest text-slate-400">
+                % Descuento
+              </label>
+              <div className="relative">
+                <input
+                  type="number"
+                  className="w-full p-3 border border-slate-200 rounded-md bg-slate-50 focus:bg-white focus:border-primary-300 focus:ring-4 focus:ring-primary-50 transition-all outline-none pr-8 font-bold text-red-600"
+                  {...register("discount")}
+                  onKeyDown={(e) => {
+                    if (["e", "E", "+", "-", "."].includes(e.key))
+                      e.preventDefault();
+                  }}
+                  onInput={(e) => {
+                    e.currentTarget.value = e.currentTarget.value.replace(
+                      /[^0-9]/g,
+                      "",
+                    );
+                  }}
+                />
+                <span className="absolute right-3 top-3.5 text-slate-400 font-bold">
+                  %
+                </span>
+              </div>
+              {errors.discount && (
+                <span className="text-red-500 text-xs">
+                  {errors.discount.message}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-col bg-slate-50 border border-slate-100 rounded-md p-5 gap-5 shadow-sm">
+            <div className="flex flex-col md:flex-row justify-between md:items-center border-b border-slate-200 pb-4 gap-3">
+              <span className="text-sm text-slate-500 font-bold uppercase tracking-wider flex items-center">
+                <IoPricetagOutline className="mr-2 text-primary-500 w-5 h-5" />
+                Calculadora de Precio
+              </span>
+
+              {currentDiscount > 0 ? (
+                <span className="text-base font-bold text-slate-700 flex items-center bg-white px-4 py-2 rounded-md shadow-sm border border-slate-100 animate-fade-in">
+                  Precio Final:{" "}
+                  <span className="text-red-600 text-2xl ml-2 font-black">
+                    ${calculatedFinalPrice}
+                  </span>
+                  {exchangeQuote && (
+                    <span className="text-xs text-emerald-700 ml-3 font-bold bg-emerald-50 px-2 py-1 rounded-md uppercase tracking-wider">
+                      {" "}
+                      {bolivarFormat(
+                        usdToBolivares(finalPriceNumber, exchangeQuote.rate),
+                      )}
+                    </span>
+                  )}
+                  <span className="text-xs text-green-600 ml-3 font-bold bg-green-50 px-2 py-1 rounded-md uppercase tracking-wider">
+                    Ahorro: ${discountAmount}
+                  </span>
+                </span>
+              ) : (
+                <span className="text-sm text-slate-400 font-medium italic">
+                  Sin descuento aplicado
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-col space-y-2">
+              <label className="text-xs font-bold uppercase tracking-widest text-slate-400">
+                Fin del Descuento
+              </label>
+              <div className="flex gap-2 w-full md:w-1/2">
+                <div className="w-1/4">
+                  <label className="block text-[10px] text-slate-400 font-bold mb-1 ml-1 uppercase tracking-wider">
+                    Día
+                  </label>
+                  <input
+                    type="number"
+                    placeholder="DD"
+                    className="w-full p-3 border border-slate-200 rounded-md bg-white focus:ring-4 focus:ring-primary-50 transition-all outline-none text-center font-medium shadow-sm"
+                    {...register("discountEndDay")}
+                    onKeyDown={(e) => {
+                      if (["e", "E", "+", "-", "."].includes(e.key))
+                        e.preventDefault();
+                    }}
+                    onInput={(e) => {
+                      e.currentTarget.value = e.currentTarget.value.replace(
+                        /[^0-9]/g,
+                        "",
+                      );
+                    }}
+                  />
+                </div>
+                <div className="w-2/4">
+                  <label className="block text-[10px] text-slate-400 font-bold mb-1 ml-1 uppercase tracking-wider">
+                    Mes
+                  </label>
+                  <select
+                    className="w-full p-3 border border-slate-200 rounded-md bg-white focus:ring-4 focus:ring-primary-50 transition-all outline-none font-medium shadow-sm"
+                    {...register("discountEndMonth")}
+                  >
+                    <option value="">Mes...</option>
+                    <option value="1">Enero</option>
+                    <option value="2">Febrero</option>
+                    <option value="3">Marzo</option>
+                    <option value="4">Abril</option>
+                    <option value="5">Mayo</option>
+                    <option value="6">Junio</option>
+                    <option value="7">Julio</option>
+                    <option value="8">Agosto</option>
+                    <option value="9">Septiembre</option>
+                    <option value="10">Octubre</option>
+                    <option value="11">Noviembre</option>
+                    <option value="12">Diciembre</option>
+                  </select>
+                </div>
+                <div className="w-1/4">
+                  <label className="block text-[10px] text-slate-400 font-bold mb-1 ml-1 uppercase tracking-wider">
+                    Hora
+                  </label>
+                  <input
+                    type="time"
+                    className="w-full p-3 border border-slate-200 rounded-md bg-white focus:ring-4 focus:ring-primary-50 transition-all outline-none font-medium shadow-sm"
+                    {...register("discountEndTime")}
+                  />
+                </div>
+              </div>
+              {errors.discountEndDay && (
+                <span className="text-red-500 text-xs">
+                  {errors.discountEndDay.message}
+                </span>
+              )}
+            </div>
           </div>
         </div>
       </div>
