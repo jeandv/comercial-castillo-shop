@@ -6,7 +6,6 @@
  *
  * También previene que variables server-only se exponga en cliente:
  * - server: solo disponibles en el servidor
- * - client: prefijo NEXT_PUBLIC_ → visibles en el browser
  */
 import { createEnv } from '@t3-oss/env-nextjs';
 import { z } from 'zod';
